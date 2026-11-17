@@ -150,14 +150,14 @@ namespace TSKT.Localizations
 #if UNITY_STANDALONE || UNITY_EDITOR
         static public Sheet CreateFromFolder(string folder)
         {
-            var pathes = Directory.GetFiles(folder, "*.json", SearchOption.TopDirectoryOnly);
-            return CreateFromFiles(pathes);
+            var paths = Directory.GetFiles(folder, "*.json", SearchOption.TopDirectoryOnly);
+            return CreateFromFiles(paths);
         }
 
-        static public Sheet CreateFromFiles(params string[] pathes)
+        static public Sheet CreateFromFiles(params string[] paths)
         {
-            var jsonStrings = new List<string>(pathes.Length);
-            foreach (var path in pathes)
+            var jsonStrings = new List<string>(paths.Length);
+            foreach (var path in paths)
             {
                 Debug.Log(path);
                 var jsonString = File.ReadAllText(path);

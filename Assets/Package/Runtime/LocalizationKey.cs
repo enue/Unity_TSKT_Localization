@@ -23,9 +23,9 @@ namespace TSKT
             return new LocalizationKey(rawString, observable: null);
         }
 
-        LocalizationKey(string? fixeValue, Observable<string>? observable)
+        LocalizationKey(string? fixedValue, Observable<string>? observable)
         {
-            fixedValue = fixeValue;
+            this.fixedValue = fixedValue;
             this.observable = observable;
         }
 
@@ -171,7 +171,7 @@ namespace TSKT
                     {
                         builder.Replace(key, value);
                     }
-                    return _;
+                    return builder.ToString();
                 });
             return new LocalizationKey(observable);
         }

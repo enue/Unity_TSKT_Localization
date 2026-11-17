@@ -26,6 +26,30 @@ namespace TSKT.Tests
         }
 
         [Test]
+        public void Prepend()
+        {
+            var builder = new LocalizationKeyBuilder();
+            builder.Append(LocalizationKey.CreateRaw("b"));
+            builder.Prepend(LocalizationKey.CreateRaw("a"));
+
+            Assert.AreEqual("ab", builder.ToString());
+        }
+
+        [Test]
+        public void PrependToObservable()
+        {
+            var builder = new LocalizationKeyBuilder();
+            using var source = new ReactiveProperty<string>("b");
+            builder.Append(new LocalizationKey(source));
+            builder.Append(LocalizationKey.CreateRaw("c"));
+            builder.Prepend(LocalizationKey.CreateRaw("a"));
+
+            Assert.AreEqual("abc", builder.ToString());
+            source.Value = "z";
+            Assert.AreEqual("azc", builder.ToString());
+        }
+
+        [Test]
         public void Combine()
         {
             var builder = new LocalizationKeyBuilder();

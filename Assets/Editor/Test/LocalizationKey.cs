@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
 using System.Linq;
+using R3;
 
 namespace TSKT.Tests
 {
@@ -17,6 +18,19 @@ namespace TSKT.Tests
 
             Assert.AreEqual("fugafuga", fuga.Localize());
             Assert.AreEqual("piyopiyo", piyo.Localize());
+        }
+
+        [Test]
+        public void ReplaceObservable()
+        {
+            using var source = new ReactiveProperty<string>("hogehoge");
+            var key = new LocalizationKey(source).Replace(("hoge", "fuga"), ("fuga", "piyo"));
+
+            Assert.False(key.Fixed);
+            Assert.AreEqual("piyopiyo", key.Localize());
+
+            source.Value = "hoge";
+            Assert.AreEqual("piyo", key.Localize());
         }
 
         [Test]

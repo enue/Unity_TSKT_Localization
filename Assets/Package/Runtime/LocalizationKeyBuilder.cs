@@ -24,7 +24,7 @@ namespace TSKT
                 var first = items[0];
                 if (first.Fixed)
                 {
-                    first = first.Concat(key);
+                    first = key.Concat(first);
                     items[0] = first;
                 }
                 else
