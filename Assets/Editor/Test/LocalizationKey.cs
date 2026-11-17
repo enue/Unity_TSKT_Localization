@@ -12,7 +12,7 @@ namespace TSKT.Tests
         [Test]
         public void Replace()
         {
-            var hoge = LocalizationKey.CreateRaw("hogehoge");
+            var hoge = LocalizationKey.Raw("hogehoge");
             var fuga = hoge.Replace(("hoge", "fuga"));
             var piyo = fuga.Replace(("fuga", "piyo"));
 
@@ -39,7 +39,7 @@ namespace TSKT.Tests
             using var source = new ReactiveProperty<string>("{a}-{b}");
             using var b = new ReactiveProperty<string>("2");
             var key = new LocalizationKey(source).Replace(
-                ("{a}", LocalizationKey.CreateRaw("1")),
+                ("{a}", LocalizationKey.Raw("1")),
                 ("{b}", new LocalizationKey(b)));
 
             Assert.AreEqual("1-2", key.Localize());
@@ -63,7 +63,7 @@ namespace TSKT.Tests
             // 原文だけが変化する
             var originOnly = new LocalizationKey(source).SmartReplace("{value}", "2");
             // 値だけが変化する
-            var valueOnly = LocalizationKey.CreateRaw(plural).SmartReplace("{value}", new LocalizationKey(value));
+            var valueOnly = LocalizationKey.Raw(plural).SmartReplace("{value}", new LocalizationKey(value));
 
             Assert.AreEqual("an apple", both.Localize());
             Assert.AreEqual("2 apples", originOnly.Localize());
@@ -84,7 +84,7 @@ namespace TSKT.Tests
         [Test]
         public void ToStringReturnsLocalizedText()
         {
-            var raw = LocalizationKey.CreateRaw("hoge");
+            var raw = LocalizationKey.Raw("hoge");
             Assert.AreEqual("hoge", raw.ToString());
             Assert.AreEqual("[hoge]", $"[{raw}]");
 
@@ -101,19 +101,19 @@ namespace TSKT.Tests
         [Test]
         public void Fixed()
         {
-            Assert.True(LocalizationKey.CreateRaw("hoge").Fixed);
+            Assert.True(LocalizationKey.Raw("hoge").Fixed);
             Assert.False(LocalizationKey.FromKey("hoge").Fixed);
             Assert.False(LocalizationKey.FromKey(0).Fixed);
-            Assert.True(LocalizationKey.CreateRaw("hoge").Replace(("hoge", "piyo")).Fixed);
-            Assert.False(LocalizationKey.CreateRaw("hoge").Replace(("hoge", LocalizationKey.FromKey("k"))).Fixed);
-            Assert.True(LocalizationKey.CreateRaw("hoge").Replace(("hoge", LocalizationKey.CreateRaw("piyo"))).Fixed);
+            Assert.True(LocalizationKey.Raw("hoge").Replace(("hoge", "piyo")).Fixed);
+            Assert.False(LocalizationKey.Raw("hoge").Replace(("hoge", LocalizationKey.FromKey("k"))).Fixed);
+            Assert.True(LocalizationKey.Raw("hoge").Replace(("hoge", LocalizationKey.Raw("piyo"))).Fixed);
         }
 
         [Test]
         public void Concat()
         {
-            var left = LocalizationKey.CreateRaw("hoge");
-            var right = LocalizationKey.CreateRaw("fuga");
+            var left = LocalizationKey.Raw("hoge");
+            var right = LocalizationKey.Raw("fuga");
             var hogefuga = left.Concat(right);
             Assert.AreEqual("hogefuga", hogefuga.Localize());
         }
@@ -122,10 +122,10 @@ namespace TSKT.Tests
         public void Join()
         {
             var key = LocalizationKey.Join(
-                LocalizationKey.CreateRaw(", "),
-                LocalizationKey.CreateRaw("hoge"),
-                LocalizationKey.CreateRaw("fuga"),
-                LocalizationKey.CreateRaw("piyo"));
+                LocalizationKey.Raw(", "),
+                LocalizationKey.Raw("hoge"),
+                LocalizationKey.Raw("fuga"),
+                LocalizationKey.Raw("piyo"));
             Assert.AreEqual("hoge, fuga, piyo", key.Localize());
         }
 
@@ -147,8 +147,8 @@ namespace TSKT.Tests
         [TestCase("hoge {{value}:plural:an apple|_ apples} fuga", "{value}", "461", "hoge 461 apples fuga")]
         public void SmartReplace(string original, string key, string replacer, string expected)
         {
-            var text = LocalizationKey.CreateRaw(original)
-                .SmartReplace(key, LocalizationKey.CreateRaw(replacer));
+            var text = LocalizationKey.Raw(original)
+                .SmartReplace(key, LocalizationKey.Raw(replacer));
             Assert.AreEqual(expected, text.Localize());
         }
     }

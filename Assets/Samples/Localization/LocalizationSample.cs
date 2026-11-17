@@ -44,8 +44,8 @@ namespace TSKT
 
             var now = System.DateTime.Now;
             var key = LocalizationKey.FromKey("Piyo").Replace(
-                ("{hour}", LocalizationKey.CreateRaw(now.Hour.ToString())),
-                ("{minute}", LocalizationKey.CreateRaw(now.Minute.ToString())));
+                ("{hour}", LocalizationKey.Raw(now.Hour.ToString())),
+                ("{minute}", LocalizationKey.Raw(now.Minute.ToString())));
             timeLabel.text = key.Localize();
         }
     }

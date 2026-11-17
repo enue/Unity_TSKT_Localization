@@ -71,7 +71,7 @@ namespace TSKT
         }
         public LocalizationKeyBuilder AppendLine()
         {
-            Append(LocalizationKey.CreateRaw(System.Environment.NewLine));
+            Append(LocalizationKey.Raw(System.Environment.NewLine));
             return this;
         }
         public LocalizationKeyBuilder AppendLine(LocalizationKey key)

@@ -14,8 +14,8 @@ namespace TSKT.Tests
         {
             var builder = new LocalizationKeyBuilder();
             builder.AppendLine();
-            builder.Append(LocalizationKey.CreateRaw("hoge"));
-            builder.AppendLine(LocalizationKey.CreateRaw("fuga"));
+            builder.Append(LocalizationKey.Raw("hoge"));
+            builder.AppendLine(LocalizationKey.Raw("fuga"));
 
             var stringBuilder = new System.Text.StringBuilder();
             stringBuilder.AppendLine();
@@ -29,8 +29,8 @@ namespace TSKT.Tests
         public void Prepend()
         {
             var builder = new LocalizationKeyBuilder();
-            builder.Append(LocalizationKey.CreateRaw("b"));
-            builder.Prepend(LocalizationKey.CreateRaw("a"));
+            builder.Append(LocalizationKey.Raw("b"));
+            builder.Prepend(LocalizationKey.Raw("a"));
 
             Assert.AreEqual("ab", builder.ToString());
         }
@@ -41,8 +41,8 @@ namespace TSKT.Tests
             var builder = new LocalizationKeyBuilder();
             using var source = new ReactiveProperty<string>("b");
             builder.Append(new LocalizationKey(source));
-            builder.Append(LocalizationKey.CreateRaw("c"));
-            builder.Prepend(LocalizationKey.CreateRaw("a"));
+            builder.Append(LocalizationKey.Raw("c"));
+            builder.Prepend(LocalizationKey.Raw("a"));
 
             Assert.AreEqual("abc", builder.ToString());
             source.Value = "z";
@@ -53,10 +53,10 @@ namespace TSKT.Tests
         public void Combine()
         {
             var builder = new LocalizationKeyBuilder();
-            builder.Append(LocalizationKey.CreateRaw("a"));
+            builder.Append(LocalizationKey.Raw("a"));
             using var source = new ReactiveProperty<string>("b");
             builder.Append(new LocalizationKey(source));
-            builder.Append(LocalizationKey.CreateRaw("c"));
+            builder.Append(LocalizationKey.Raw("c"));
 
             Assert.AreEqual("abc", builder.ToString());
             source.Value = "z";

@@ -14,11 +14,13 @@ namespace TSKT
         readonly string? fixedValue;
         readonly Observable<string>? observable;
 
-        static public LocalizationKey Raw(string rawString)
+        public static LocalizationKey Raw(string rawString)
         {
             return new LocalizationKey(rawString, observable: null);
         }
-        static public LocalizationKey CreateRaw(string rawString)
+
+        [Obsolete("use Raw")]
+        public static LocalizationKey CreateRaw(string rawString)
         {
             return new LocalizationKey(rawString, observable: null);
         }
@@ -34,7 +36,7 @@ namespace TSKT
             fixedValue = null;
             this.observable = observable;
         }
-        [Obsolete("user FromKey")]
+        [Obsolete("use FromKey")]
         public LocalizationKey(string key)
         {
             if (Localization.CurrentLanguage.IsCompletedOrDisposed)
@@ -74,7 +76,7 @@ namespace TSKT
 
         public readonly LocalizationKey SmartReplace(string key, string value)
         {
-            return SmartReplace(key, CreateRaw(value));
+            return SmartReplace(key, Raw(value));
         }
 
         public readonly LocalizationKey SmartReplace(string key, LocalizationKey value)
@@ -86,7 +88,7 @@ namespace TSKT
             if (Fixed && value.Fixed)
             {
                 var text = DoReplace(Localize(), key, ordinalKey, pluralKey, value.Localize());
-                return CreateRaw(text);
+                return Raw(text);
             }
             if (Fixed)
             {
@@ -157,7 +159,7 @@ namespace TSKT
             if (Fixed)
             {
                 var text = Localize().Replace(key, value);
-                return CreateRaw(text);
+                return Raw(text);
             }
 
             return new LocalizationKey(observable!.Select((key, value), static (_, states) => _.Replace(states.key, states.value)));
@@ -173,7 +175,7 @@ namespace TSKT
                 {
                     builder.Replace(key, value);
                 }
-                return CreateRaw(builder.ToString());
+                return Raw(builder.ToString());
             }
 
             var observable = this.observable!
@@ -236,7 +238,7 @@ namespace TSKT
 
                 if (fixedCount == args.Length)
                 {
-                    return CreateRaw(origin.ToString());
+                    return Raw(origin.ToString());
                 }
                 else if (fixedCount == 0)
                 {
@@ -291,7 +293,7 @@ namespace TSKT
             if (Fixed)
             {
                 var text = Localize().Replace(oldChar, newChar);
-                return CreateRaw(text);
+                return Raw(text);
             }
 
             return new LocalizationKey(observable!.Select((oldChar, newChar), static (_, _states) => _.Replace(_states.oldChar, _states.newChar)));
@@ -300,7 +302,7 @@ namespace TSKT
         {
             if (Fixed && right.Fixed)
             {
-                return CreateRaw(ZString.Concat(Localize(), right.Localize()));
+                return Raw(ZString.Concat(Localize(), right.Localize()));
             }
             else if (Fixed)
             {
@@ -370,7 +372,7 @@ namespace TSKT
             if (Fixed)
             {
                 var result = Localize().Trim();
-                return CreateRaw(result);
+                return Raw(result);
             }
             else
             {
@@ -383,7 +385,7 @@ namespace TSKT
             if (Fixed)
             {
                 var result = Localize().TrimStart();
-                return CreateRaw(result);
+                return Raw(result);
             }
             else
             {
@@ -396,7 +398,7 @@ namespace TSKT
             if (Fixed)
             {
                 var result = Localize().TrimEnd();
-                return CreateRaw(result);
+                return Raw(result);
             }
             else
             {
