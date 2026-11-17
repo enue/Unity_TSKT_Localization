@@ -64,6 +64,56 @@ namespace TSKT.Tests
         }
 
         [Test]
+        public void NestedBuilder()
+        {
+            var inner = new LocalizationKeyBuilder();
+            inner.Append(LocalizationKey.Raw("("));
+            inner.Append(LocalizationKey.FromKey("letter"));
+            inner.Append(LocalizationKey.Raw(")"));
+
+            var outer = new LocalizationKeyBuilder();
+            outer.Append(LocalizationKey.Raw("a"));
+            outer.Append(inner.ToLocalizationKey());
+            outer.Append(LocalizationKey.Raw("c"));
+
+            Assert.AreEqual("a(b)c", outer.ToString());
+            Localization.CurrentLanguage.Value = SystemLanguage.English;
+            Assert.AreEqual("a(z)c", outer.ToString());
+        }
+
+        [Test]
+        public void EmptyBuilder()
+        {
+            var builder = new LocalizationKeyBuilder();
+            Assert.True(builder.Empty);
+
+            builder.Append(default);
+            builder.Append(LocalizationKey.Raw(""));
+            Assert.True(builder.Empty);
+            Assert.AreEqual("", builder.ToString());
+
+            builder.Append(LocalizationKey.Raw("a"));
+            Assert.False(builder.Empty);
+        }
+
+        [Test]
+        public void ManyFixed()
+        {
+            var builder = new LocalizationKeyBuilder();
+            var stringBuilder = new System.Text.StringBuilder();
+            for (int i = 0; i < 200; ++i)
+            {
+                builder.Append(LocalizationKey.Raw("ab"));
+                stringBuilder.Append("ab");
+            }
+
+            var key = builder.ToLocalizationKey();
+            // 固定文字列だけなら、結果も固定文字列になる
+            Assert.True(key.Fixed);
+            Assert.AreEqual(stringBuilder.ToString(), key.Localize());
+        }
+
+        [Test]
         public void Combine()
         {
             var builder = new LocalizationKeyBuilder();

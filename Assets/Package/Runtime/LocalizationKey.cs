@@ -184,25 +184,78 @@ namespace TSKT
             {
                 this
             };
+            items.AddRange(values);
+            return ConcatAll(items);
+        }
 
-            foreach (var it in values)
+        /// <summary>
+        /// 並び順のまま連結する。隣り合う固定文字列は1つにまとめ、入れ子の連結は展開する
+        /// </summary>
+        internal static LocalizationKey ConcatAll(List<LocalizationKey> items)
+        {
+            if (items.Count == 0)
             {
-                // 固定文字列が続く場合は、その場で1つにまとめる
-                if (it.Fixed && items[^1].Fixed)
-                {
-                    items[^1] = items[^1].Concat(it);
-                }
-                else
-                {
-                    items.Add(it);
-                }
+                return default;
             }
-
             if (items.Count == 1)
             {
                 return items[0];
             }
-            return new LocalizationKey(new ConcatNode(items.ToArray()));
+
+            var merged = new List<LocalizationKey>(items.Count);
+            var fixedBuffer = ZString.CreateStringBuilder();
+            try
+            {
+                foreach (var it in items)
+                {
+                    AppendTo(merged, ref fixedBuffer, it);
+                }
+                FlushFixed(merged, ref fixedBuffer);
+            }
+            finally
+            {
+                fixedBuffer.Dispose();
+            }
+
+            if (merged.Count == 0)
+            {
+                return default;
+            }
+            if (merged.Count == 1)
+            {
+                return merged[0];
+            }
+            return new LocalizationKey(new ConcatNode(merged.ToArray()));
+
+            static void AppendTo(List<LocalizationKey> merged, ref Utf16ValueStringBuilder fixedBuffer, in LocalizationKey item)
+            {
+                if (item.node == null)
+                {
+                    // 固定文字列はバッファに溜めておき、まとめて1つの文字列にする
+                    fixedBuffer.Append(item.fixedValue);
+                }
+                else if (item.node is ConcatNode concat)
+                {
+                    foreach (var child in concat.items)
+                    {
+                        AppendTo(merged, ref fixedBuffer, child);
+                    }
+                }
+                else
+                {
+                    FlushFixed(merged, ref fixedBuffer);
+                    merged.Add(item);
+                }
+            }
+
+            static void FlushFixed(List<LocalizationKey> merged, ref Utf16ValueStringBuilder fixedBuffer)
+            {
+                if (fixedBuffer.Length > 0)
+                {
+                    merged.Add(Raw(fixedBuffer.ToString()));
+                    fixedBuffer.Clear();
+                }
+            }
         }
 
         public readonly LocalizationKey Trim()
@@ -300,34 +353,21 @@ namespace TSKT
 #endif
         public static LocalizationKey Join(in LocalizationKey separator, IEnumerable<LocalizationKey> values)
         {
-            var builder = new LocalizationKeyBuilder();
-            var index = 0;
+            var items = new List<LocalizationKey>();
             foreach (var it in values)
             {
-                if (index > 0)
+                if (items.Count > 0)
                 {
-                    builder.Append(separator);
+                    items.Add(separator);
                 }
-                builder.Append(it);
-                ++index;
+                items.Add(it);
             }
-            return builder.ToLocalizationKey();
+            return ConcatAll(items);
         }
 
         public static LocalizationKey Join(in LocalizationKey separator, params LocalizationKey[] values)
         {
-            var builder = new LocalizationKeyBuilder();
-            var index = 0;
-            foreach (var it in values)
-            {
-                if (index > 0)
-                {
-                    builder.Append(separator);
-                }
-                builder.Append(it);
-                ++index;
-            }
-            return builder.ToLocalizationKey();
+            return Join(separator, (IEnumerable<LocalizationKey>)values);
         }
     }
 }

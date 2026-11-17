@@ -193,6 +193,41 @@ namespace TSKT.Tests
         }
 
         [Test]
+        public void JoinFollowsLanguage()
+        {
+            // letter : 日本語 "b" / 英語 "z"、count : 日本語 "1" / 英語 "3"
+            var key = LocalizationKey.Join(
+                LocalizationKey.Raw(", "),
+                LocalizationKey.FromKey("letter"),
+                LocalizationKey.Raw("x"),
+                LocalizationKey.FromKey("count"));
+
+            Assert.False(key.Fixed);
+            Assert.AreEqual("b, x, 1", key.Localize());
+
+            Localization.CurrentLanguage.Value = SystemLanguage.English;
+            Assert.AreEqual("z, x, 3", key.Localize());
+        }
+
+        [Test]
+        public void ConcatManyFollowsLanguage()
+        {
+            var key = LocalizationKey.Raw("[").Concat(
+                LocalizationKey.Raw("<"),
+                LocalizationKey.FromKey("letter"),
+                LocalizationKey.Raw(">"),
+                LocalizationKey.Raw("]"));
+
+            Assert.AreEqual("[<b>]", key.Localize());
+
+            Localization.CurrentLanguage.Value = SystemLanguage.English;
+            Assert.AreEqual("[<z>]", key.Localize());
+
+            // 固定文字列だけなら、結果も固定文字列になる
+            Assert.True(LocalizationKey.Raw("a").Concat(LocalizationKey.Raw("b"), LocalizationKey.Raw("c")).Fixed);
+        }
+
+        [Test]
         [TestCase("{value}", "{value}", "hogehoge", "hogehoge")]
         [TestCase("{{value}:ordinal}", "{value}", "1", "1st")]
         [TestCase("{{value}:ordinal}", "{value}", "2", "2nd")]

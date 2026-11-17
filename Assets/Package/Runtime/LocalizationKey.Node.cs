@@ -130,7 +130,7 @@ namespace TSKT
 
         sealed class ConcatNode : Node
         {
-            readonly LocalizationKey[] items;
+            public readonly LocalizationKey[] items;
 
             public ConcatNode(LocalizationKey[] items)
             {

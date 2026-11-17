@@ -2,7 +2,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using System.Linq;
 
 namespace TSKT
 {
@@ -11,28 +10,7 @@ namespace TSKT
         readonly List<LocalizationKey> items = new();
         public LocalizationKeyBuilder Prepend(LocalizationKey key)
         {
-            if (key.Empty)
-            {
-                return this;
-            }
-            if (items.Count == 0)
-            {
-                items.Add(key);
-            }
-            else if (key.Fixed)
-            {
-                var first = items[0];
-                if (first.Fixed)
-                {
-                    first = key.Concat(first);
-                    items[0] = first;
-                }
-                else
-                {
-                    items.Insert(0, key);
-                }
-            }
-            else
+            if (!key.Empty)
             {
                 items.Insert(0, key);
             }
@@ -41,29 +19,7 @@ namespace TSKT
 
         public LocalizationKeyBuilder Append(LocalizationKey key)
         {
-            if (key.Empty)
-            {
-                return this;
-            }
-
-            if (items.Count == 0)
-            {
-                items.Add(key);
-            }
-            else if (key.Fixed)
-            {
-                var last = items[^1];
-                if (last.Fixed)
-                {
-                    last = last.Concat(key);
-                    items[^1] = last;
-                }
-                else
-                {
-                    items.Add(key);
-                }
-            }
-            else
+            if (!key.Empty)
             {
                 items.Add(key);
             }
@@ -83,33 +39,12 @@ namespace TSKT
 
         public LocalizationKey ToLocalizationKey()
         {
-            if (items.Count == 0)
-            {
-                return default;
-            }
-            if (items.Count == 1)
-            {
-                return items[0];
-            }
-
-            return items[0].Concat(items.Skip(1).ToArray());
+            // 固定文字列の結合はここで一度にまとめて行う
+            return LocalizationKey.ConcatAll(items);
         }
 
-        public bool Empty
-        {
-            get
-            {
-                if (items.Count == 0)
-                {
-                    return true;
-                }
-                if (items.Count == 1)
-                {
-                    return items[0].Empty;
-                }
-                return false;
-            }
-        }
+        // 空のキーは追加時に除いているので、要素があれば空ではない
+        public bool Empty => items.Count == 0;
 
         public override string ToString()
         {
