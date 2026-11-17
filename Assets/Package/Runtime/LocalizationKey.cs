@@ -34,6 +34,20 @@ namespace TSKT
             fixedValue = null;
             this.observable = observable;
         }
+        [Obsolete("user FromKey")]
+        public LocalizationKey(string key)
+        {
+            if (Localization.CurrentLanguage.IsCompletedOrDisposed)
+            {
+                fixedValue = Localization.Get(key);
+                observable = null;
+            }
+            else
+            {
+                fixedValue = null;
+                observable = Localization.CurrentLanguage.Select(key, static (_, _key) => Localization.Get(_, _key));
+            }
+        }
         public static LocalizationKey FromKey(string key)
         {
             if (Localization.CurrentLanguage.IsCompletedOrDisposed)
