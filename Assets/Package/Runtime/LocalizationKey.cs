@@ -14,9 +14,9 @@ namespace TSKT
         readonly string? fixedValue;
         readonly Observable<string>? observable;
 
-        public static explicit operator LocalizationKey(string rawString)
+        static public LocalizationKey Raw(string rawString)
         {
-            return CreateRaw(rawString);
+            return new LocalizationKey(rawString, observable: null);
         }
         static public LocalizationKey CreateRaw(string rawString)
         {
@@ -34,31 +34,27 @@ namespace TSKT
             fixedValue = null;
             this.observable = observable;
         }
-        public LocalizationKey(string key)
+        public static LocalizationKey FromKey(string key)
         {
             if (Localization.CurrentLanguage.IsCompletedOrDisposed)
             {
-                fixedValue = Localization.Get(key);
-                observable = null;
+                return Raw(Localization.Get(key));
             }
             else
             {
-                fixedValue = null;
-                observable = Localization.CurrentLanguage.Select(key, static (_, _key) => Localization.Get(_, _key));
+                return new(Localization.CurrentLanguage.Select(key, static (_, _key) => Localization.Get(_, _key)));
             }
         }
 
-        public LocalizationKey(int index)
+        public static LocalizationKey FromKey(int index)
         {
             if (Localization.CurrentLanguage.IsCompletedOrDisposed)
             {
-                fixedValue = Localization.Get(index);
-                observable = null;
+                return Raw(Localization.Get(index));
             }
             else
             {
-                fixedValue = null;
-                observable = Localization.CurrentLanguage.Select(index, static (_, _index) => Localization.Get(_index));
+                return new(Localization.CurrentLanguage.Select(index, static (_, _index) => Localization.Get(_index)));
             }
         }
 
@@ -69,44 +65,48 @@ namespace TSKT
 
         public readonly LocalizationKey SmartReplace(string key, LocalizationKey value)
         {
+            // 検索用の文字列は評価のたびに作らず、ここで一度だけ作る
+            var ordinalKey = $"{{{key}:ordinal}}";
+            var pluralKey = $"{{{key}:plural:";
+
             if (Fixed && value.Fixed)
             {
-                var text = DoReplace(Localize(), key, value.Localize());
+                var text = DoReplace(Localize(), key, ordinalKey, pluralKey, value.Localize());
                 return CreateRaw(text);
             }
             if (Fixed)
             {
-                var observable = value.observable!.Select((origin: Localize(), key), static (_, _states) => DoReplace(_states.origin, _states.key, _));
+                var observable = value.observable!.Select((origin: Localize(), key, ordinalKey, pluralKey),
+                    static (_, _states) => DoReplace(_states.origin, _states.key, _states.ordinalKey, _states.pluralKey, _));
                 return new LocalizationKey(observable);
             }
             if (value.Fixed)
             {
-                var observable = this.observable!.Select((key, value: value.Localize()), static (_, _states) => DoReplace(_, _states.key, _states.value));
+                var observable = this.observable!.Select((key, ordinalKey, pluralKey, value: value.Localize()),
+                    static (_, _states) => DoReplace(_, _states.key, _states.ordinalKey, _states.pluralKey, _states.value));
                 return new LocalizationKey(observable);
             }
             {
                 var observable = this.observable!
-                    .CombineLatest(value.observable!, (_origin, _value) => DoReplace(_origin, key, _value));
+                    .CombineLatest(value.observable!, (_origin, _value) => DoReplace(_origin, key, ordinalKey, pluralKey, _value));
                 return new LocalizationKey(observable);
             }
 
-            static string DoReplace(string origin, string key, string _value)
+            static string DoReplace(string origin, string key, string ordinalKey, string pluralKey, string _value)
             {
                 // {{key}:ordinal}
                 {
-                    var k = $"{{{key}:ordinal}}";
-                    if (origin.Contains(k))
+                    if (origin.Contains(ordinalKey))
                     {
-                        return origin.Replace(k, Localization.ToOrdinal(_value));
+                        return origin.Replace(ordinalKey, Localization.ToOrdinal(_value));
                     }
                 }
                 // {{key}:plural:an apple|_ apples}
                 {
-                    var word = $"{{{key}:plural:";
-                    var index = origin.IndexOf(word);
+                    var index = origin.IndexOf(pluralKey, StringComparison.Ordinal);
                     if (index != -1)
                     {
-                        var first = index + word.Length;
+                        var first = index + pluralKey.Length;
                         var second = origin.IndexOf('|', first) + 1;
                         if (second != 0)
                         {
@@ -263,9 +263,9 @@ namespace TSKT
                 {
                     using var result = ZString.CreateStringBuilder();
                     result.Append(_[0]);
-                    foreach (var it in _.Skip(1).Select(static (_value, _index) => (_value, _index)))
+                    for (int i = 1; i < _.Length; ++i)
                     {
-                        result.Replace(_replacers[it._index].key, it._value);
+                        result.Replace(_replacers[i - 1].key, _[i]);
                     }
                     return result.ToString();
                 });
@@ -395,11 +395,43 @@ namespace TSKT
         {
             if (observable != null)
             {
-                using var rp = observable!.ToReadOnlyReactiveProperty();
-                return rp.CurrentValue ?? "";
+                // ReadOnlyReactivePropertyを経由せず、購読時に同期で流れてくる値だけを受け取る
+                var observer = new LatestValueObserver();
+                using (observable.Subscribe(observer))
+                {
+                    return observer.value ?? "";
+                }
             }
 
             return fixedValue ?? "";
+        }
+
+        public override readonly string ToString()
+        {
+            return Localize();
+        }
+
+        sealed class LatestValueObserver : Observer<string>
+        {
+            public string? value;
+
+            protected override void OnNextCore(string value)
+            {
+                this.value = value;
+            }
+
+            protected override void OnErrorResumeCore(Exception error)
+            {
+                ObservableSystem.GetUnhandledExceptionHandler().Invoke(error);
+            }
+
+            protected override void OnCompletedCore(Result result)
+            {
+                if (result.IsFailure)
+                {
+                    ObservableSystem.GetUnhandledExceptionHandler().Invoke(result.Exception);
+                }
+            }
         }
 
         public readonly bool Empty

@@ -34,13 +34,78 @@ namespace TSKT.Tests
         }
 
         [Test]
+        public void ReplaceKeysObservable()
+        {
+            using var source = new ReactiveProperty<string>("{a}-{b}");
+            using var b = new ReactiveProperty<string>("2");
+            var key = new LocalizationKey(source).Replace(
+                ("{a}", LocalizationKey.CreateRaw("1")),
+                ("{b}", new LocalizationKey(b)));
+
+            Assert.AreEqual("1-2", key.Localize());
+
+            b.Value = "3";
+            Assert.AreEqual("1-3", key.Localize());
+
+            source.Value = "{b}+{a}";
+            Assert.AreEqual("3+1", key.Localize());
+        }
+
+        [Test]
+        public void SmartReplaceObservable()
+        {
+            const string plural = "{{value}:plural:an apple|_ apples}";
+            using var source = new ReactiveProperty<string>(plural);
+            using var value = new ReactiveProperty<string>("1");
+
+            // 両方が変化する
+            var both = new LocalizationKey(source).SmartReplace("{value}", new LocalizationKey(value));
+            // 原文だけが変化する
+            var originOnly = new LocalizationKey(source).SmartReplace("{value}", "2");
+            // 値だけが変化する
+            var valueOnly = LocalizationKey.CreateRaw(plural).SmartReplace("{value}", new LocalizationKey(value));
+
+            Assert.AreEqual("an apple", both.Localize());
+            Assert.AreEqual("2 apples", originOnly.Localize());
+            Assert.AreEqual("an apple", valueOnly.Localize());
+
+            value.Value = "3";
+            Assert.AreEqual("3 apples", both.Localize());
+            Assert.AreEqual("3 apples", valueOnly.Localize());
+
+            source.Value = "{{value}:ordinal}";
+            Assert.AreEqual("3rd", both.Localize());
+            Assert.AreEqual("2nd", originOnly.Localize());
+
+            source.Value = "{value}";
+            Assert.AreEqual("3", both.Localize());
+        }
+
+        [Test]
+        public void ToStringReturnsLocalizedText()
+        {
+            var raw = LocalizationKey.CreateRaw("hoge");
+            Assert.AreEqual("hoge", raw.ToString());
+            Assert.AreEqual("[hoge]", $"[{raw}]");
+
+            using var source = new ReactiveProperty<string>("fuga");
+            var observable = new LocalizationKey(source);
+            Assert.AreEqual("fuga", observable.ToString());
+
+            source.Value = "piyo";
+            Assert.AreEqual("piyo", observable.ToString());
+
+            Assert.AreEqual("", default(LocalizationKey).ToString());
+        }
+
+        [Test]
         public void Fixed()
         {
             Assert.True(LocalizationKey.CreateRaw("hoge").Fixed);
-            Assert.False(new LocalizationKey("hoge").Fixed);
-            Assert.False(new LocalizationKey(0).Fixed);
+            Assert.False(LocalizationKey.FromKey("hoge").Fixed);
+            Assert.False(LocalizationKey.FromKey(0).Fixed);
             Assert.True(LocalizationKey.CreateRaw("hoge").Replace(("hoge", "piyo")).Fixed);
-            Assert.False(LocalizationKey.CreateRaw("hoge").Replace(("hoge", new LocalizationKey("k"))).Fixed);
+            Assert.False(LocalizationKey.CreateRaw("hoge").Replace(("hoge", LocalizationKey.FromKey("k"))).Fixed);
             Assert.True(LocalizationKey.CreateRaw("hoge").Replace(("hoge", LocalizationKey.CreateRaw("piyo"))).Fixed);
         }
 

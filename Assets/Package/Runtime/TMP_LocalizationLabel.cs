@@ -19,7 +19,7 @@ namespace TSKT.Localizations
 
         void Start()
         {
-            var k = new LocalizationKey(key);
+            var k = LocalizationKey.FromKey(key);
             k.SubscribeToText(Text);
         }
     }

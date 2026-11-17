@@ -105,7 +105,7 @@ namespace TSKT.Localizations
 
                     if (replacers == null || replacers.Length == 0)
                     {
-                        builder.AppendLine($"        public static LocalizationKey {identifier} => new(TableKey.{identifier});");
+                        builder.AppendLine($"        public static LocalizationKey {identifier} => LocalizationKey.FromKey(TableKey.{identifier});");
                     }
                     else
                     {
@@ -115,7 +115,7 @@ namespace TSKT.Localizations
                         var argString = string.Join(", ", args.Select(_ => $"LocalizationKey {_}"));
 
                         builder.Append($"        public static LocalizationKey {identifier}({argString})");
-                        builder.Append($" => new LocalizationKey(TableKey.{identifier})");
+                        builder.Append($" => LocalizationKey.FromKey(TableKey.{identifier})");
 
                         if (smartReplace)
                         {
@@ -148,7 +148,7 @@ namespace TSKT.Localizations
                             var _argString = string.Join(", ", args.Select(_ => $"string {_}"));
 
                             builder.Append($"        public static LocalizationKey {identifier}({_argString})");
-                            builder.Append($" => new LocalizationKey(TableKey.{identifier})");
+                            builder.Append($" => LocalizationKey.FromKey(TableKey.{identifier})");
                             foreach (var it in replacers.Zip(args, (replacer, arg) => (replacer, arg)))
                             {
                                 builder.Append($".SmartReplace(\"{it.replacer}\", {it.arg})");
