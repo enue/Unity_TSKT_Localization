@@ -9,6 +9,20 @@ namespace TSKT.Tests
 {
     public class LocalizationKeyTest
     {
+        TestTableScope scope;
+
+        [SetUp]
+        public void SetUp()
+        {
+            scope = new TestTableScope();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            scope.Dispose();
+        }
+
         [Test]
         public void Replace()
         {
@@ -21,64 +35,114 @@ namespace TSKT.Tests
         }
 
         [Test]
-        public void ReplaceObservable()
+        public void ReplaceFollowsLanguage()
         {
-            using var source = new ReactiveProperty<string>("hogehoge");
-            var key = new LocalizationKey(source).Replace(("hoge", "fuga"), ("fuga", "piyo"));
+            // word : 日本語 "hogehoge" / 英語 "hoge"
+            var key = LocalizationKey.FromKey("word").Replace(("hoge", "fuga"), ("fuga", "piyo"));
 
             Assert.False(key.Fixed);
             Assert.AreEqual("piyopiyo", key.Localize());
 
-            source.Value = "hoge";
+            Localization.CurrentLanguage.Value = SystemLanguage.English;
             Assert.AreEqual("piyo", key.Localize());
         }
 
         [Test]
-        public void ReplaceKeysObservable()
+        public void ReplaceKeysFollowsLanguage()
         {
-            using var source = new ReactiveProperty<string>("{a}-{b}");
-            using var b = new ReactiveProperty<string>("2");
-            var key = new LocalizationKey(source).Replace(
+            // pattern : 日本語 "{a}-{b}" / 英語 "{b}+{a}"
+            // count : 日本語 "1" / 英語 "3"
+            var key = LocalizationKey.FromKey("pattern").Replace(
                 ("{a}", LocalizationKey.Raw("1")),
-                ("{b}", new LocalizationKey(b)));
+                ("{b}", LocalizationKey.FromKey("count")));
 
-            Assert.AreEqual("1-2", key.Localize());
+            Assert.AreEqual("1-1", key.Localize());
 
-            b.Value = "3";
-            Assert.AreEqual("1-3", key.Localize());
-
-            source.Value = "{b}+{a}";
+            Localization.CurrentLanguage.Value = SystemLanguage.English;
             Assert.AreEqual("3+1", key.Localize());
         }
 
         [Test]
-        public void SmartReplaceObservable()
+        public void SingleReplaceFollowsLanguage()
         {
+            // 原文だけが変化する
+            var originOnly = LocalizationKey.FromKey("pattern").Replace("{a}", "x");
+            // 値だけが変化する
+            var valueOnly = LocalizationKey.Raw("[{a}]").Replace("{a}", LocalizationKey.FromKey("letter"));
+
+            Assert.AreEqual("x-{b}", originOnly.Localize());
+            Assert.AreEqual("[b]", valueOnly.Localize());
+
+            Localization.CurrentLanguage.Value = SystemLanguage.English;
+            Assert.AreEqual("{b}+x", originOnly.Localize());
+            Assert.AreEqual("[z]", valueOnly.Localize());
+        }
+
+        [Test]
+        public void SmartReplaceFollowsLanguage()
+        {
+            // plural : 日本語は複数形の書式 / 英語は序数の書式
+            // count : 日本語 "1" / 英語 "3"
             const string plural = "{{value}:plural:an apple|_ apples}";
-            using var source = new ReactiveProperty<string>(plural);
-            using var value = new ReactiveProperty<string>("1");
 
             // 両方が変化する
-            var both = new LocalizationKey(source).SmartReplace("{value}", new LocalizationKey(value));
+            var both = LocalizationKey.FromKey("plural").SmartReplace("{value}", LocalizationKey.FromKey("count"));
             // 原文だけが変化する
-            var originOnly = new LocalizationKey(source).SmartReplace("{value}", "2");
+            var originOnly = LocalizationKey.FromKey("plural").SmartReplace("{value}", "2");
             // 値だけが変化する
-            var valueOnly = LocalizationKey.Raw(plural).SmartReplace("{value}", new LocalizationKey(value));
+            var valueOnly = LocalizationKey.Raw(plural).SmartReplace("{value}", LocalizationKey.FromKey("count"));
 
             Assert.AreEqual("an apple", both.Localize());
             Assert.AreEqual("2 apples", originOnly.Localize());
             Assert.AreEqual("an apple", valueOnly.Localize());
 
-            value.Value = "3";
-            Assert.AreEqual("3 apples", both.Localize());
-            Assert.AreEqual("3 apples", valueOnly.Localize());
-
-            source.Value = "{{value}:ordinal}";
+            Localization.CurrentLanguage.Value = SystemLanguage.English;
             Assert.AreEqual("3rd", both.Localize());
             Assert.AreEqual("2nd", originOnly.Localize());
+            Assert.AreEqual("3 apples", valueOnly.Localize());
+        }
 
-            source.Value = "{value}";
-            Assert.AreEqual("3", both.Localize());
+        [Test]
+        public void TrimAndCharReplaceFollowLanguage()
+        {
+            var key = LocalizationKey.Raw("  ").Concat(LocalizationKey.FromKey("word")).Concat(LocalizationKey.Raw(" "));
+
+            Assert.AreEqual("hogehoge", key.Trim().Localize());
+            Assert.AreEqual("hogehoge ", key.TrimStart().Localize());
+            Assert.AreEqual("  hogehoge", key.TrimEnd().Localize());
+            Assert.AreEqual("  hugehuge ", key.Replace('o', 'u').Localize());
+
+            Localization.CurrentLanguage.Value = SystemLanguage.English;
+            Assert.AreEqual("hoge", key.Trim().Localize());
+            Assert.AreEqual("  huge ", key.Replace('o', 'u').Localize());
+        }
+
+        [Test]
+        public void LocalizeWithLanguage()
+        {
+            var key = LocalizationKey.FromKey("word").Concat(LocalizationKey.Raw("!"));
+
+            // 現在の言語を変えずに、指定した言語の文字列を得られる
+            Assert.AreEqual("hoge!", key.Localize(SystemLanguage.English));
+            Assert.AreEqual("hogehoge!", key.Localize(SystemLanguage.Japanese));
+            Assert.AreEqual("hogehoge!", key.Localize());
+            Assert.AreEqual("raw", LocalizationKey.Raw("raw").Localize(SystemLanguage.English));
+        }
+
+        [Test]
+        public void ObservableEmitsOncePerLanguageChange()
+        {
+            // 言語に追従する値を複数組み合わせても、言語切り替え1回につき通知は1回
+            var key = LocalizationKey.FromKey("pattern").Replace(
+                ("{a}", LocalizationKey.FromKey("count")),
+                ("{b}", LocalizationKey.FromKey("letter")));
+
+            var received = new List<string>();
+            using var subscription = key.ToObservable().Subscribe(received.Add);
+
+            Localization.CurrentLanguage.Value = SystemLanguage.English;
+
+            CollectionAssert.AreEqual(new[] { "1-b", "z+3" }, received);
         }
 
         [Test]
@@ -88,12 +152,11 @@ namespace TSKT.Tests
             Assert.AreEqual("hoge", raw.ToString());
             Assert.AreEqual("[hoge]", $"[{raw}]");
 
-            using var source = new ReactiveProperty<string>("fuga");
-            var observable = new LocalizationKey(source);
-            Assert.AreEqual("fuga", observable.ToString());
+            var key = LocalizationKey.FromKey("word");
+            Assert.AreEqual("hogehoge", key.ToString());
 
-            source.Value = "piyo";
-            Assert.AreEqual("piyo", observable.ToString());
+            Localization.CurrentLanguage.Value = SystemLanguage.English;
+            Assert.AreEqual("hoge", key.ToString());
 
             Assert.AreEqual("", default(LocalizationKey).ToString());
         }

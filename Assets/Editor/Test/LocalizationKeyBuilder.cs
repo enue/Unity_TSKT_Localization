@@ -9,6 +9,20 @@ namespace TSKT.Tests
 {
     public class LocalizationKeyBuilderTest
     {
+        TestTableScope scope;
+
+        [SetUp]
+        public void SetUp()
+        {
+            scope = new TestTableScope();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            scope.Dispose();
+        }
+
         [Test]
         public void CompareStringBuilder()
         {
@@ -36,16 +50,16 @@ namespace TSKT.Tests
         }
 
         [Test]
-        public void PrependToObservable()
+        public void PrependToLanguageKey()
         {
+            // letter : 日本語 "b" / 英語 "z"
             var builder = new LocalizationKeyBuilder();
-            using var source = new ReactiveProperty<string>("b");
-            builder.Append(new LocalizationKey(source));
+            builder.Append(LocalizationKey.FromKey("letter"));
             builder.Append(LocalizationKey.Raw("c"));
             builder.Prepend(LocalizationKey.Raw("a"));
 
             Assert.AreEqual("abc", builder.ToString());
-            source.Value = "z";
+            Localization.CurrentLanguage.Value = SystemLanguage.English;
             Assert.AreEqual("azc", builder.ToString());
         }
 
@@ -54,12 +68,11 @@ namespace TSKT.Tests
         {
             var builder = new LocalizationKeyBuilder();
             builder.Append(LocalizationKey.Raw("a"));
-            using var source = new ReactiveProperty<string>("b");
-            builder.Append(new LocalizationKey(source));
+            builder.Append(LocalizationKey.FromKey("letter"));
             builder.Append(LocalizationKey.Raw("c"));
 
             Assert.AreEqual("abc", builder.ToString());
-            source.Value = "z";
+            Localization.CurrentLanguage.Value = SystemLanguage.English;
             Assert.AreEqual("azc", builder.ToString());
         }
     }
