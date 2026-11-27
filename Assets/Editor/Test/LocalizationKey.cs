@@ -82,23 +82,35 @@ namespace TSKT.Tests
         public void FormatFollowsLanguage()
         {
             // plural : 日本語 "りんご{value}個" / 英語は複数形の書式
+            // pattern : 日本語 "{a}-{b}" / 英語 "{b}+{a}"
             // count : 日本語 "1" / 英語 "3"
 
-            // 両方が変化する
-            var both = LocalizationKey.FromKey("plural").Format(("value", LocalizationKey.FromKey("count")));
+            // 両方が変化する。種類の違う値を混ぜて渡せる
+            var both = LocalizationKey.FromKey("pattern").Format(("a", LocalizationKey.FromKey("count")), ("b", "x"));
             // 原文だけが変化する
-            var originOnly = LocalizationKey.FromKey("plural").Format(("value", "1"));
+            var originOnly = LocalizationKey.FromKey("plural").Format(("value", 1));
             // 値だけが変化する
-            var valueOnly = LocalizationKey.Raw("{value:ordinal}").Format(("value", LocalizationKey.FromKey("count")));
+            var valueOnly = LocalizationKey.Raw("{value:ordinal:}").Format(("value", LocalizationKey.FromKey("count")));
 
-            Assert.AreEqual("りんご1個", both.Localize());
+            Assert.AreEqual("1-x", both.Localize());
             Assert.AreEqual("りんご1個", originOnly.Localize());
             Assert.AreEqual("1st", valueOnly.Localize());
 
             Localization.CurrentLanguage.Value = SystemLanguage.English;
-            Assert.AreEqual("3 apples", both.Localize());
+            Assert.AreEqual("x+3", both.Localize());
             Assert.AreEqual("an apple", originOnly.Localize());
             Assert.AreEqual("3rd", valueOnly.Localize());
+        }
+
+        [Test]
+        public void FormatDoesNotPluralizeString()
+        {
+            Localization.CurrentLanguage.Value = SystemLanguage.English;
+            const string template = "{count:plural:an apple|{} apples}";
+
+            // 複数形は数値にしか反応しない。文字列を渡すと書式がそのまま残る
+            Assert.AreEqual(template, LocalizationKey.Raw(template).Format(("count", "2")).Localize());
+            Assert.AreEqual("2 apples", LocalizationKey.Raw(template).Format(("count", 2)).Localize());
         }
 
         [Test]
@@ -107,7 +119,7 @@ namespace TSKT.Tests
             Localization.CurrentLanguage.Value = SystemLanguage.English;
 
             var key = LocalizationKey.Raw("{name} has {count:plural:an apple|{} apples}")
-                .Format(("name", "{count}"), ("count", "2"));
+                .Format(("name", "{count}"), ("count", 2));
 
             // 置換後の文字列に含まれる波括弧は、もう書式として読まれない
             Assert.AreEqual("{count} has 2 apples", key.Localize());
@@ -125,17 +137,17 @@ namespace TSKT.Tests
         public void FormatKeepsTextOfNumber()
         {
             var key = LocalizationKey.Raw("{hour}:{minute}")
-                .Format(("hour", "7"), ("minute", "05"));
+                .Format(("hour", 7), ("minute", "05"));
 
             Assert.AreEqual("7:05", key.Localize());
         }
 
         [Test]
-        [TestCase("1", "1 яблоко")]
-        [TestCase("3", "3 яблока")]
-        [TestCase("5", "5 яблок")]
-        [TestCase("21", "21 яблоко")]
-        public void FormatUsesPluralRuleOfLanguage(string count, string expected)
+        [TestCase(1, "1 яблоко")]
+        [TestCase(3, "3 яблока")]
+        [TestCase(5, "5 яблок")]
+        [TestCase(21, "21 яблоко")]
+        public void FormatUsesPluralRuleOfLanguage(int count, string expected)
         {
             var key = LocalizationKey.Raw("{n} {n:plural:яблоко|яблока|яблок}").Format(("n", count));
 
@@ -161,11 +173,7 @@ namespace TSKT.Tests
 
                 var smart = asset.GenerateCode(regex, smartReplace: true);
                 StringAssert.Contains(
-                    "public static LocalizationKey apple(LocalizationKey name, LocalizationKey count)"
-                    + " => LocalizationKey.FromKey(TableKey.apple).Format((\"name\", name), (\"count\", count));",
-                    smart);
-                StringAssert.Contains(
-                    "public static LocalizationKey apple(string name, string count)"
+                    "public static LocalizationKey apple(object name, object count)"
                     + " => LocalizationKey.FromKey(TableKey.apple).Format((\"name\", name), (\"count\", count));",
                     smart);
                 StringAssert.Contains(
@@ -324,28 +332,27 @@ namespace TSKT.Tests
 
         [Test]
         [TestCase("{value}", "value", "hogehoge", "hogehoge")]
-        [TestCase("{value:ordinal}", "value", "1", "1st")]
-        [TestCase("{value:ordinal}", "value", "2", "2nd")]
-        [TestCase("{value:ordinal}", "value", "3", "3rd")]
-        [TestCase("{value:ordinal}", "value", "4", "4th")]
-        [TestCase("{value:ordinal}", "value", "11", "11th")]
-        [TestCase("{value:ordinal}", "value", "12", "12th")]
-        [TestCase("{value:ordinal}", "value", "13", "13th")]
-        [TestCase("{value:ordinal}", "value", "21", "21st")]
-        [TestCase("{value:ordinal}", "value", "22", "22nd")]
-        [TestCase("{value:ordinal}", "value", "23", "23rd")]
-        [TestCase("fuga {value:ordinal} piyo", "value", "23", "fuga 23rd piyo")]
+        [TestCase("{value:ordinal:}", "value", 1, "1st")]
+        [TestCase("{value:ordinal:}", "value", 2, "2nd")]
+        [TestCase("{value:ordinal:}", "value", 3, "3rd")]
+        [TestCase("{value:ordinal:}", "value", 4, "4th")]
+        [TestCase("{value:ordinal:}", "value", 11, "11th")]
+        [TestCase("{value:ordinal:}", "value", 12, "12th")]
+        [TestCase("{value:ordinal:}", "value", 13, "13th")]
+        [TestCase("{value:ordinal:}", "value", 21, "21st")]
+        [TestCase("{value:ordinal:}", "value", 22, "22nd")]
+        [TestCase("{value:ordinal:}", "value", 23, "23rd")]
         [TestCase("fuga {value:ordinal:} piyo", "value", "23", "fuga 23rd piyo")]
-        [TestCase("{value:N0}", "value", "1234567", "1,234,567")]
-        [TestCase("{value:plural:an apple|{} apples}", "value", "1", "an apple")]
-        [TestCase("{value:plural:an apple|{} apples}", "value", "461", "461 apples")]
-        [TestCase("hoge {value:plural:an apple|{} apples} fuga", "value", "461", "hoge 461 apples fuga")]
-        public void Format(string original, string key, string replacer, string expected)
+        [TestCase("{value:N0}", "value", 1234567, "1,234,567")]
+        [TestCase("{value:plural:an apple|{} apples}", "value", 1, "an apple")]
+        [TestCase("{value:plural:an apple|{} apples}", "value", 461, "461 apples")]
+        [TestCase("hoge {value:plural:an apple|{} apples} fuga", "value", 461, "hoge 461 apples fuga")]
+        public void Format(string original, string key, object replacer, string expected)
         {
             Localization.CurrentLanguage.Value = SystemLanguage.English;
 
             var text = LocalizationKey.Raw(original)
-                .Format((key, LocalizationKey.Raw(replacer)));
+                .Format((key, replacer));
             Assert.AreEqual(expected, text.Localize());
         }
     }

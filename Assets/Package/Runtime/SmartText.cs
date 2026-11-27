@@ -18,17 +18,11 @@ namespace TSKT.Localizations
         sealed class OrdinalFormatter : IFormatter
         {
             public string Name { get; set; } = "ordinal";
-            public bool CanAutoDetect { get; set; } = true;
+            // {value:ordinal:}のように、名前を指定されたときだけ使われる
+            public bool CanAutoDetect { get; set; } = false;
 
             public bool TryEvaluateFormat(IFormattingInfo formattingInfo)
             {
-                // SmartFormatは{value:ordinal}のordinalを書式文字列として読むので、
-                // 正式な書き方の{value:ordinal:}に加えて、この省略形も受け付ける
-                if (string.IsNullOrEmpty(formattingInfo.Placeholder?.FormatterName)
-                    && formattingInfo.Format?.RawText != Name)
-                {
-                    return false;
-                }
                 formattingInfo.Write(Localization.ToOrdinal(formattingInfo.CurrentValue?.ToString() ?? ""));
                 return true;
             }
@@ -53,13 +47,12 @@ namespace TSKT.Localizations
                 new PluralLocalizationFormatter(),
                 new ConditionalFormatter(),
                 new ChooseFormatter(),
+                new OrdinalFormatter(),
                 new DefaultFormatter());
-            // 自作の拡張は末尾に追加されてDefaultFormatterに先を越されるので、先頭に入れる
-            result.InsertExtension(0, new OrdinalFormatter());
             return result;
         }
 
-        public static string Format(SystemLanguage language, string template, IReadOnlyList<(string name, string value)> args)
+        public static string Format(SystemLanguage language, string template, IReadOnlyList<(string name, object? value)> args)
         {
             if (template.IndexOf('{') < 0)
             {
@@ -69,22 +62,9 @@ namespace TSKT.Localizations
             var source = new Dictionary<string, object?>(args.Count);
             foreach (var (name, value) in args)
             {
-                source[name] = ToArgument(value);
+                source[name] = value;
             }
             return Formatter.Format(GetCulture(language), template, source);
-        }
-
-        /// <summary>
-        /// 複数形の書式は数値にしか反応しないので、整数として読める文字列は整数で渡す
-        /// </summary>
-        static object ToArgument(string value)
-        {
-            if (long.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number)
-                && number.ToString(CultureInfo.InvariantCulture) == value)
-            {
-                return number;
-            }
-            return value;
         }
 
         /// <summary>

@@ -47,9 +47,9 @@ namespace TSKT
         sealed class SmartFormatNode : Node
         {
             readonly LocalizationKey origin;
-            readonly (string name, LocalizationKey value)[] args;
+            readonly (string name, object? value)[] args;
 
-            public SmartFormatNode(LocalizationKey origin, (string name, LocalizationKey value)[] args)
+            public SmartFormatNode(LocalizationKey origin, (string name, object? value)[] args)
             {
                 this.origin = origin;
                 this.args = args;
@@ -57,10 +57,12 @@ namespace TSKT
 
             public override string Evaluate(SystemLanguage language)
             {
-                var values = new (string name, string value)[args.Length];
+                var values = new (string name, object? value)[args.Length];
                 for (int i = 0; i < args.Length; ++i)
                 {
-                    values[i] = (args[i].name, args[i].value.Localize(language));
+                    var (name, value) = args[i];
+                    // LocalizationKeyはその言語の文字列にして渡す。それ以外は型を保ったまま渡す
+                    values[i] = (name, value is LocalizationKey key ? key.Localize(language) : value);
                 }
                 return TSKT.Localizations.SmartText.Format(language, origin.Localize(language), values);
             }

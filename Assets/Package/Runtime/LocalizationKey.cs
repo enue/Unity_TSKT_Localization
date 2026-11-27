@@ -59,27 +59,19 @@ namespace TSKT
             return new LocalizationKey(new TableIndexNode(index));
         }
 
-        /// <inheritdoc cref="Format((string name, LocalizationKey value)[])"/>
-        public readonly LocalizationKey Format(params (string name, string value)[] args)
-        {
-            var keys = new (string name, LocalizationKey value)[args.Length];
-            for (int i = 0; i < args.Length; ++i)
-            {
-                keys[i] = (args[i].name, Raw(args[i].value));
-            }
-            return Format(keys);
-        }
-
         /// <summary>
         /// SmartFormatの書式で、名前つきの引数を埋め込む。
         /// 原文は一度だけ書式化されるので、引数はまとめて渡すこと。
-        /// 複数形の規則や数値の表記が言語で変わるので、結果は常に言語に追従する
+        /// 複数形の規則や数値の表記が言語で変わるので、結果は常に言語に追従する。
+        /// 値がLocalizationKeyならその言語の文字列になり、それ以外は型を保ったまま渡される。
+        /// 複数形や数値の書式を使う引数は、文字列ではなく数値で渡すこと
         /// </summary>
         /// <example>
         /// {name} has {count:plural:an apple|{} apples}<br/>
-        /// {rank:ordinal}
+        /// {rank:ordinal:}<br/>
+        /// {price:N0}
         /// </example>
-        public readonly LocalizationKey Format(params (string name, LocalizationKey value)[] args)
+        public readonly LocalizationKey Format(params (string name, object? value)[] args)
         {
             if (Empty || args.Length == 0)
             {

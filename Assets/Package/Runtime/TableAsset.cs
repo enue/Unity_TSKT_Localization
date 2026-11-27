@@ -116,14 +116,11 @@ namespace TSKT.Localizations
                     }
                     else if (replacers == null)
                     {
-                        // SmartFormat。引数はLocalizationKeyとstringの両方で受けられるようにする
+                        // SmartFormat。LocalizationKeyも文字列も数値も渡せるように、引数はobjectで受ける
                         var pairs = string.Join(", ", args.Select(_ => $"(\"{_}\", {_})"));
-                        foreach (var type in new[] { "LocalizationKey", "string" })
-                        {
-                            AppendComment();
-                            builder.Append($"        public static LocalizationKey {identifier}({ToParameters(type)})");
-                            builder.AppendLine($" => LocalizationKey.FromKey(TableKey.{identifier}).Format({pairs});");
-                        }
+                        AppendComment();
+                        builder.Append($"        public static LocalizationKey {identifier}({ToParameters("object")})");
+                        builder.AppendLine($" => LocalizationKey.FromKey(TableKey.{identifier}).Format({pairs});");
                     }
                     else
                     {
