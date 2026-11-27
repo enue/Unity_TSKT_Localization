@@ -59,7 +59,10 @@ namespace TSKT.Localizations
 
                 foreach (var (identifier, index) in identifiers.Select((_, i) => (_, i)))
                 {
-                    string[]? replacers;
+                    // 生成するメソッドの引数名
+                    string[]? args;
+                    // Replaceで置き換える文字列。SmartFormatを使うときはnull
+                    string[]? replacers = null;
                     string? comment = null;
 
                     if (languages != null
@@ -73,14 +76,15 @@ namespace TSKT.Localizations
                         if (smartReplace)
                         {
                             // {count:plural:...}のような書式つきのプレースホルダも拾うため、SmartFormatに解析させる
-                            replacers = SmartText.GetPlaceholderNames(word)
-                                .Select(_ => "{" + _ + "}")
-                                .ToArray();
+                            args = SmartText.GetPlaceholderNames(word);
                         }
                         else
                         {
                             replacers = replacerRegex.Matches(word)
                                 .Select(_ => _.Value)
+                                .ToArray();
+                            args = replacers
+                                .Select(_ => _[1..^1])
                                 .ToArray();
                         }
 
@@ -102,69 +106,55 @@ namespace TSKT.Localizations
                     }
                     else
                     {
-                        replacers = null;
+                        args = null;
                     }
 
-
-                    if (!string.IsNullOrEmpty(comment))
+                    if (args == null || args.Length == 0)
                     {
-                        builder.AppendLine("        /// <summary>");
-                        builder.AppendLine($"        /// {comment}");
-                        builder.AppendLine("        /// </summary>");
-                    }
-
-                    if (replacers == null || replacers.Length == 0)
-                    {
+                        AppendComment();
                         builder.AppendLine($"        public static LocalizationKey {identifier} => LocalizationKey.FromKey(TableKey.{identifier});");
+                    }
+                    else if (replacers == null)
+                    {
+                        // SmartFormat。引数はLocalizationKeyとstringの両方で受けられるようにする
+                        var pairs = string.Join(", ", args.Select(_ => $"(\"{_}\", {_})"));
+                        foreach (var type in new[] { "LocalizationKey", "string" })
+                        {
+                            AppendComment();
+                            builder.Append($"        public static LocalizationKey {identifier}({ToParameters(type)})");
+                            builder.AppendLine($" => LocalizationKey.FromKey(TableKey.{identifier}).Format({pairs});");
+                        }
                     }
                     else
                     {
-                        var args = replacers
-                            .Select(_ => _[1..^1])
-                            .ToArray();
-                        var argString = string.Join(", ", args.Select(_ => $"LocalizationKey {_}"));
-
-                        builder.Append($"        public static LocalizationKey {identifier}({argString})");
+                        AppendComment();
+                        builder.Append($"        public static LocalizationKey {identifier}({ToParameters("LocalizationKey")})");
                         builder.Append($" => LocalizationKey.FromKey(TableKey.{identifier})");
 
-                        if (smartReplace)
-                        {
-                            foreach (var it in replacers.Zip(args, (replacer, arg) => (replacer, arg)))
-                            {
-                                builder.Append($".SmartReplace(\"{it.replacer}\", {it.arg})");
-                            }
-                            builder.AppendLine(";");
-                        }
-                        else if (replacers.Length == 1)
+                        if (replacers.Length == 1)
                         {
                             builder.AppendLine($".Replace(\"{replacers[0]}\", {args[0]});");
                         }
                         else
                         {
-                            var replacerStrings = replacers.Zip(args, (replacer, arg) => (replacer, arg))
-                                .Select(_ => $"(\"{_.replacer}\", {_.arg})");
-                            var replacerString = string.Join(", ", replacerStrings);
-                            builder.AppendLine($".Replace({replacerString});");
+                            var pairs = string.Join(", ", replacers.Zip(args, (replacer, arg) => $"(\"{replacer}\", {arg})"));
+                            builder.AppendLine($".Replace({pairs});");
                         }
+                    }
 
-                        if (smartReplace)
+                    void AppendComment()
+                    {
+                        if (!string.IsNullOrEmpty(comment))
                         {
-                            if (!string.IsNullOrEmpty(comment))
-                            {
-                                builder.AppendLine("        /// <summary>");
-                                builder.AppendLine($"        /// {comment}");
-                                builder.AppendLine("        /// </summary>");
-                            }
-                            var _argString = string.Join(", ", args.Select(_ => $"string {_}"));
-
-                            builder.Append($"        public static LocalizationKey {identifier}({_argString})");
-                            builder.Append($" => LocalizationKey.FromKey(TableKey.{identifier})");
-                            foreach (var it in replacers.Zip(args, (replacer, arg) => (replacer, arg)))
-                            {
-                                builder.Append($".SmartReplace(\"{it.replacer}\", {it.arg})");
-                            }
-                            builder.AppendLine(";");
+                            builder.AppendLine("        /// <summary>");
+                            builder.AppendLine($"        /// {comment}");
+                            builder.AppendLine("        /// </summary>");
                         }
+                    }
+
+                    string ToParameters(string type)
+                    {
+                        return string.Join(", ", args!.Select(_ => $"{type} {_}"));
                     }
                 }
                 builder.AppendLine("    }");

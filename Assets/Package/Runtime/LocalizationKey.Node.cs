@@ -55,17 +55,6 @@ namespace TSKT
                 this.args = args;
             }
 
-            /// <summary>
-            /// 引数を1つ足したものを返す
-            /// </summary>
-            public SmartFormatNode With(string name, LocalizationKey value)
-            {
-                var newArgs = new (string name, LocalizationKey value)[args.Length + 1];
-                System.Array.Copy(args, newArgs, args.Length);
-                newArgs[^1] = (name, value);
-                return new SmartFormatNode(origin, newArgs);
-            }
-
             public override string Evaluate(SystemLanguage language)
             {
                 var values = new (string name, string value)[args.Length];

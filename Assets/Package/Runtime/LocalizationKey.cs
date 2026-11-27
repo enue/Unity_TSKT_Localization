@@ -59,36 +59,33 @@ namespace TSKT
             return new LocalizationKey(new TableIndexNode(index));
         }
 
-        public readonly LocalizationKey SmartReplace(string key, string value)
+        /// <inheritdoc cref="Format((string name, LocalizationKey value)[])"/>
+        public readonly LocalizationKey Format(params (string name, string value)[] args)
         {
-            return SmartReplace(key, Raw(value));
+            var keys = new (string name, LocalizationKey value)[args.Length];
+            for (int i = 0; i < args.Length; ++i)
+            {
+                keys[i] = (args[i].name, Raw(args[i].value));
+            }
+            return Format(keys);
         }
 
         /// <summary>
-        /// SmartFormatの書式で置換する。keyは "name" でも "{name}" でもよい。
-        /// 続けて呼ぶと引数がまとめられ、原文は一度だけ書式化される。
+        /// SmartFormatの書式で、名前つきの引数を埋め込む。
+        /// 原文は一度だけ書式化されるので、引数はまとめて渡すこと。
         /// 複数形の規則や数値の表記が言語で変わるので、結果は常に言語に追従する
         /// </summary>
         /// <example>
-        /// {count:plural:an apple|{} apples}<br/>
+        /// {name} has {count:plural:an apple|{} apples}<br/>
         /// {rank:ordinal}
         /// </example>
-        public readonly LocalizationKey SmartReplace(string key, LocalizationKey value)
+        public readonly LocalizationKey Format(params (string name, LocalizationKey value)[] args)
         {
-            if (Empty)
+            if (Empty || args.Length == 0)
             {
                 return this;
             }
-
-            var name = key.Length >= 2 && key[0] == '{' && key[^1] == '}'
-                ? key[1..^1]
-                : key;
-
-            if (node is SmartFormatNode smart)
-            {
-                return new LocalizationKey(smart.With(name, value));
-            }
-            return new LocalizationKey(new SmartFormatNode(this, new[] { (name, value) }));
+            return new LocalizationKey(new SmartFormatNode(this, args));
         }
 
         public readonly LocalizationKey Replace(string key, string value)
