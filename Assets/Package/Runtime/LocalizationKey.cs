@@ -64,60 +64,31 @@ namespace TSKT
             return SmartReplace(key, Raw(value));
         }
 
+        /// <summary>
+        /// SmartFormatの書式で置換する。keyは "name" でも "{name}" でもよい。
+        /// 続けて呼ぶと引数がまとめられ、原文は一度だけ書式化される。
+        /// 複数形の規則や数値の表記が言語で変わるので、結果は常に言語に追従する
+        /// </summary>
+        /// <example>
+        /// {count:plural:an apple|{} apples}<br/>
+        /// {rank:ordinal}
+        /// </example>
         public readonly LocalizationKey SmartReplace(string key, LocalizationKey value)
         {
-            var ordinalKey = $"{{{key}:ordinal}}";
-            var pluralKey = $"{{{key}:plural:";
-
-            if (Fixed && value.Fixed)
+            if (Empty)
             {
-                return Raw(DoSmartReplace(Localize(), key, ordinalKey, pluralKey, value.Localize()));
+                return this;
             }
-            return new LocalizationKey(new SmartReplaceNode(this, key, ordinalKey, pluralKey, value));
-        }
 
-        static string DoSmartReplace(string origin, string key, string ordinalKey, string pluralKey, string value)
-        {
-            // {{key}:ordinal}
-            {
-                if (origin.Contains(ordinalKey))
-                {
-                    return origin.Replace(ordinalKey, Localization.ToOrdinal(value));
-                }
-            }
-            // {{key}:plural:an apple|_ apples}
-            {
-                var index = origin.IndexOf(pluralKey, StringComparison.Ordinal);
-                if (index != -1)
-                {
-                    var first = index + pluralKey.Length;
-                    var second = origin.IndexOf('|', first) + 1;
-                    if (second != 0)
-                    {
-                        var closing = origin.IndexOf('}', second + 1);
-                        if (closing != -1)
-                        {
-                            using var newValue = ZString.CreateStringBuilder();
-                            if (value == "1")
-                            {
-                                newValue.Append(origin.AsSpan(first, second - first - 1));
-                            }
-                            else
-                            {
-                                newValue.Append(origin.AsSpan(second, closing - second));
-                            }
-                            newValue.Replace("_", value);
+            var name = key.Length >= 2 && key[0] == '{' && key[^1] == '}'
+                ? key[1..^1]
+                : key;
 
-                            using var originBuilder = ZString.CreateStringBuilder();
-                            originBuilder.Append(origin);
-                            originBuilder.Remove(index, closing - index + 1);
-                            originBuilder.Insert(index, newValue.AsSpan(), 1);
-                            return originBuilder.ToString();
-                        }
-                    }
-                }
+            if (node is SmartFormatNode smart)
+            {
+                return new LocalizationKey(smart.With(name, value));
             }
-            return origin.Replace(key, value);
+            return new LocalizationKey(new SmartFormatNode(this, new[] { (name, value) }));
         }
 
         public readonly LocalizationKey Replace(string key, string value)

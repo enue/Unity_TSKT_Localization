@@ -70,9 +70,19 @@ namespace TSKT.Localizations
                     {
                         var word = languages[0].words[index];
 
-                        replacers = replacerRegex.Matches(word)
-                            .Select(_ => _.Value)
-                            .ToArray();
+                        if (smartReplace)
+                        {
+                            // {count:plural:...}のような書式つきのプレースホルダも拾うため、SmartFormatに解析させる
+                            replacers = SmartText.GetPlaceholderNames(word)
+                                .Select(_ => "{" + _ + "}")
+                                .ToArray();
+                        }
+                        else
+                        {
+                            replacers = replacerRegex.Matches(word)
+                                .Select(_ => _.Value)
+                                .ToArray();
+                        }
 
                         word = word
                             .Replace("<", "&lt;")

@@ -21,12 +21,12 @@ namespace TSKT.Tests
                     new Table.Language
                     {
                         code = SystemLanguage.Japanese,
-                        words = new[] { "1", "b", "{a}-{b}", "{{value}:plural:an apple|_ apples}", "hogehoge" },
+                        words = new[] { "1", "b", "{a}-{b}", "りんご{value}個", "hogehoge" },
                     },
                     new Table.Language
                     {
                         code = SystemLanguage.English,
-                        words = new[] { "3", "z", "{b}+{a}", "{{value}:ordinal}", "hoge" },
+                        words = new[] { "3", "z", "{b}+{a}", "{value:plural:an apple|{} apples}", "hoge" },
                     },
                 }));
             Localization.CurrentLanguage.Value = SystemLanguage.Japanese;

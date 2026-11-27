@@ -81,25 +81,79 @@ namespace TSKT.Tests
         [Test]
         public void SmartReplaceFollowsLanguage()
         {
-            // plural : 日本語は複数形の書式 / 英語は序数の書式
+            // plural : 日本語 "りんご{value}個" / 英語は複数形の書式
             // count : 日本語 "1" / 英語 "3"
-            const string plural = "{{value}:plural:an apple|_ apples}";
 
             // 両方が変化する
             var both = LocalizationKey.FromKey("plural").SmartReplace("{value}", LocalizationKey.FromKey("count"));
             // 原文だけが変化する
-            var originOnly = LocalizationKey.FromKey("plural").SmartReplace("{value}", "2");
+            var originOnly = LocalizationKey.FromKey("plural").SmartReplace("value", "1");
             // 値だけが変化する
-            var valueOnly = LocalizationKey.Raw(plural).SmartReplace("{value}", LocalizationKey.FromKey("count"));
+            var valueOnly = LocalizationKey.Raw("{value:ordinal}").SmartReplace("{value}", LocalizationKey.FromKey("count"));
 
-            Assert.AreEqual("an apple", both.Localize());
-            Assert.AreEqual("2 apples", originOnly.Localize());
-            Assert.AreEqual("an apple", valueOnly.Localize());
+            Assert.AreEqual("りんご1個", both.Localize());
+            Assert.AreEqual("りんご1個", originOnly.Localize());
+            Assert.AreEqual("1st", valueOnly.Localize());
 
             Localization.CurrentLanguage.Value = SystemLanguage.English;
-            Assert.AreEqual("3rd", both.Localize());
-            Assert.AreEqual("2nd", originOnly.Localize());
-            Assert.AreEqual("3 apples", valueOnly.Localize());
+            Assert.AreEqual("3 apples", both.Localize());
+            Assert.AreEqual("an apple", originOnly.Localize());
+            Assert.AreEqual("3rd", valueOnly.Localize());
+        }
+
+        [Test]
+        public void SmartReplaceFormatsAllArgumentsAtOnce()
+        {
+            Localization.CurrentLanguage.Value = SystemLanguage.English;
+
+            var key = LocalizationKey.Raw("{name} has {count:plural:an apple|{} apples}")
+                .SmartReplace("name", "{count}")
+                .SmartReplace("count", "2");
+
+            // 置換後の文字列に含まれる波括弧は、もう書式として読まれない
+            Assert.AreEqual("{count} has 2 apples", key.Localize());
+        }
+
+        [Test]
+        public void SmartReplaceKeepsUnknownPlaceholder()
+        {
+            var key = LocalizationKey.FromKey("pattern").SmartReplace("a", "x");
+
+            Assert.AreEqual("x-{b}", key.Localize());
+        }
+
+        [Test]
+        public void SmartReplaceKeepsTextOfNumber()
+        {
+            var key = LocalizationKey.Raw("{hour}:{minute}")
+                .SmartReplace("hour", "7")
+                .SmartReplace("minute", "05");
+
+            Assert.AreEqual("7:05", key.Localize());
+        }
+
+        [Test]
+        [TestCase("1", "1 яблоко")]
+        [TestCase("3", "3 яблока")]
+        [TestCase("5", "5 яблок")]
+        [TestCase("21", "21 яблоко")]
+        public void SmartReplaceUsesPluralRuleOfLanguage(string count, string expected)
+        {
+            var key = LocalizationKey.Raw("{n} {n:plural:яблоко|яблока|яблок}").SmartReplace("n", count);
+
+            Assert.AreEqual(expected, key.Localize(SystemLanguage.Russian));
+        }
+
+        [Test]
+        public void PlaceholderNames()
+        {
+            CollectionAssert.AreEqual(
+                new[] { "hour", "minute" },
+                Localizations.SmartText.GetPlaceholderNames("It's {hour}:{minute} now, {hour}"));
+            CollectionAssert.AreEqual(
+                new[] { "count", "name" },
+                Localizations.SmartText.GetPlaceholderNames("{count:plural:{name} has an apple|{name} has {} apples}"));
+            CollectionAssert.IsEmpty(Localizations.SmartText.GetPlaceholderNames("no placeholder"));
         }
 
         [Test]
@@ -229,22 +283,26 @@ namespace TSKT.Tests
 
         [Test]
         [TestCase("{value}", "{value}", "hogehoge", "hogehoge")]
-        [TestCase("{{value}:ordinal}", "{value}", "1", "1st")]
-        [TestCase("{{value}:ordinal}", "{value}", "2", "2nd")]
-        [TestCase("{{value}:ordinal}", "{value}", "3", "3rd")]
-        [TestCase("{{value}:ordinal}", "{value}", "4", "4th")]
-        [TestCase("{{value}:ordinal}", "{value}", "11", "11th")]
-        [TestCase("{{value}:ordinal}", "{value}", "12", "12th")]
-        [TestCase("{{value}:ordinal}", "{value}", "13", "13th")]
-        [TestCase("{{value}:ordinal}", "{value}", "21", "21st")]
-        [TestCase("{{value}:ordinal}", "{value}", "22", "22nd")]
-        [TestCase("{{value}:ordinal}", "{value}", "23", "23rd")]
-        [TestCase("fuga {{value}:ordinal} piyo", "{value}", "23", "fuga 23rd piyo")]
-        [TestCase("{{value}:plural:an apple|_ apples}", "{value}", "1", "an apple")]
-        [TestCase("{{value}:plural:an apple|_ apples}", "{value}", "461", "461 apples")]
-        [TestCase("hoge {{value}:plural:an apple|_ apples} fuga", "{value}", "461", "hoge 461 apples fuga")]
+        [TestCase("{value:ordinal}", "{value}", "1", "1st")]
+        [TestCase("{value:ordinal}", "{value}", "2", "2nd")]
+        [TestCase("{value:ordinal}", "{value}", "3", "3rd")]
+        [TestCase("{value:ordinal}", "{value}", "4", "4th")]
+        [TestCase("{value:ordinal}", "{value}", "11", "11th")]
+        [TestCase("{value:ordinal}", "{value}", "12", "12th")]
+        [TestCase("{value:ordinal}", "{value}", "13", "13th")]
+        [TestCase("{value:ordinal}", "{value}", "21", "21st")]
+        [TestCase("{value:ordinal}", "{value}", "22", "22nd")]
+        [TestCase("{value:ordinal}", "{value}", "23", "23rd")]
+        [TestCase("fuga {value:ordinal} piyo", "{value}", "23", "fuga 23rd piyo")]
+        [TestCase("fuga {value:ordinal:} piyo", "{value}", "23", "fuga 23rd piyo")]
+        [TestCase("{value:N0}", "{value}", "1234567", "1,234,567")]
+        [TestCase("{value:plural:an apple|{} apples}", "{value}", "1", "an apple")]
+        [TestCase("{value:plural:an apple|{} apples}", "{value}", "461", "461 apples")]
+        [TestCase("hoge {value:plural:an apple|{} apples} fuga", "{value}", "461", "hoge 461 apples fuga")]
         public void SmartReplace(string original, string key, string replacer, string expected)
         {
+            Localization.CurrentLanguage.Value = SystemLanguage.English;
+
             var text = LocalizationKey.Raw(original)
                 .SmartReplace(key, LocalizationKey.Raw(replacer));
             Assert.AreEqual(expected, text.Localize());

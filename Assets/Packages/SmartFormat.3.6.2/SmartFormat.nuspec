@@ -1,0 +1,44 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+  <metadata>
+    <id>SmartFormat</id>
+    <version>3.6.2</version>
+    <authors>axuno gGmbH, Scott Rippey, SmartFormat Project maintainers and contributors.</authors>
+    <license type="expression">MIT</license>
+    <licenseUrl>https://licenses.nuget.org/MIT</licenseUrl>
+    <icon>SmartFormat_365x365.png</icon>
+    <readme>PkgReadMe.md</readme>
+    <projectUrl>https://github.com/axuno/SmartFormat</projectUrl>
+    <description>This package contains the core SmartFormat assemblies with core extensions built-in.
+
+SmartFormat is a lightweight text templating library written in C#.
+It can format various data sources into a string with a minimal, intuitive syntax similar to string.Format.
+It uses extensions to provide named placeholders, localization, pluralization, gender conjugation, and list and time formatting.</description>
+    <releaseNotes>Please see release notes on GitHub:
+https://github.com/axuno/SmartFormat/releases/</releaseNotes>
+    <copyright>Copyright 2011-2026 SmartFormat Project</copyright>
+    <tags>string-format stringformat template templating string-composition smartformat smart-format netstandard netcore netframework csharp c-sharp</tags>
+    <repository type="git" url="https://github.com/axuno/SmartFormat.git" commit="d8d49b454b63a8d621c258f1b2f583824688d049" />
+    <dependencies>
+      <group targetFramework=".NETFramework4.6.2">
+        <dependency id="System.Memory" version="4.6.0" exclude="Build,Analyzers" />
+        <dependency id="System.ValueTuple" version="4.5.0" exclude="Build,Analyzers" />
+        <dependency id="ZString" version="2.6.0" exclude="Build,Analyzers" />
+      </group>
+      <group targetFramework="net6.0">
+        <dependency id="ZString" version="2.6.0" exclude="Build,Analyzers" />
+      </group>
+      <group targetFramework="net8.0">
+        <dependency id="ZString" version="2.6.0" exclude="Build,Analyzers" />
+      </group>
+      <group targetFramework=".NETStandard2.0">
+        <dependency id="System.Memory" version="4.6.0" exclude="Build,Analyzers" />
+        <dependency id="System.ValueTuple" version="4.5.0" exclude="Build,Analyzers" />
+        <dependency id="ZString" version="2.6.0" exclude="Build,Analyzers" />
+      </group>
+      <group targetFramework=".NETStandard2.1">
+        <dependency id="ZString" version="2.6.0" exclude="Build,Analyzers" />
+      </group>
+    </dependencies>
+  </metadata>
+</package>

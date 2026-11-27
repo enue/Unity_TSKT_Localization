@@ -44,26 +44,36 @@ namespace TSKT
             }
         }
 
-        sealed class SmartReplaceNode : Node
+        sealed class SmartFormatNode : Node
         {
             readonly LocalizationKey origin;
-            readonly string key;
-            readonly string ordinalKey;
-            readonly string pluralKey;
-            readonly LocalizationKey value;
+            readonly (string name, LocalizationKey value)[] args;
 
-            public SmartReplaceNode(LocalizationKey origin, string key, string ordinalKey, string pluralKey, LocalizationKey value)
+            public SmartFormatNode(LocalizationKey origin, (string name, LocalizationKey value)[] args)
             {
                 this.origin = origin;
-                this.key = key;
-                this.ordinalKey = ordinalKey;
-                this.pluralKey = pluralKey;
-                this.value = value;
+                this.args = args;
+            }
+
+            /// <summary>
+            /// 引数を1つ足したものを返す
+            /// </summary>
+            public SmartFormatNode With(string name, LocalizationKey value)
+            {
+                var newArgs = new (string name, LocalizationKey value)[args.Length + 1];
+                System.Array.Copy(args, newArgs, args.Length);
+                newArgs[^1] = (name, value);
+                return new SmartFormatNode(origin, newArgs);
             }
 
             public override string Evaluate(SystemLanguage language)
             {
-                return DoSmartReplace(origin.Localize(language), key, ordinalKey, pluralKey, value.Localize(language));
+                var values = new (string name, string value)[args.Length];
+                for (int i = 0; i < args.Length; ++i)
+                {
+                    values[i] = (args[i].name, args[i].value.Localize(language));
+                }
+                return TSKT.Localizations.SmartText.Format(language, origin.Localize(language), values);
             }
         }
 
